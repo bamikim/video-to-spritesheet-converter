@@ -39,6 +39,7 @@ import { useVideoProcessor } from './hooks/useVideoProcessor';
 import { VideoInputSection } from './components/VideoInputSection';
 import { ExportSettings } from './components/ExportSettings';
 import { ObjectSizer } from './components/ObjectSizer';
+import { TileMaker } from './components/TileMaker';
 
 export default function App() {
   const [videoFile, setVideoFile] = useState<File | null>(null);
@@ -47,7 +48,7 @@ export default function App() {
   const [progress, setProgress] = useState(0);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'editor' | 'library' | 'sizer'>('editor');
+  const [activeTab, setActiveTab] = useState<'editor' | 'library' | 'sizer' | 'tilemaker'>('editor');
   const [libraryItems, setLibraryItems] = useState<LibraryItem[]>([]);
   const [editingItem, setEditingItem] = useState<LibraryItem | null>(null);
 
@@ -138,6 +139,15 @@ export default function App() {
     };
   }, [isPlayingPreview, extractedFrames, fps]);
 
+  const handleSendToLibrary = (item: { name: string; dataUrl: string }) => {
+    setLibraryItems(prev => [...prev, {
+      id: Date.now().toString(),
+      name: item.name,
+      dataUrl: item.dataUrl,
+      createdAt: Date.now()
+    }]);
+  };
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file && file.type.startsWith('video/')) {
@@ -188,6 +198,7 @@ export default function App() {
         <div className="hidden md:flex gap-8 font-mono text-[11px] uppercase tracking-wider opacity-60">
           <button onClick={() => setActiveTab('editor')} className={activeTab === 'editor' ? 'underline' : ''}>Editor</button>
           <button onClick={() => setActiveTab('sizer')} className={activeTab === 'sizer' ? 'underline' : ''}>Object_Sizer</button>
+          <button onClick={() => setActiveTab('tilemaker')} className={activeTab === 'tilemaker' ? 'underline' : ''}>Tile_Maker</button>
           <button onClick={() => setActiveTab('library')} className={`relative ${activeTab === 'library' ? 'underline' : ''}`}>
             Library ({libraryItems.length})
           </button>
@@ -195,12 +206,13 @@ export default function App() {
         <div className="md:hidden flex gap-4 font-mono text-[10px] uppercase tracking-tighter">
           <button onClick={() => setActiveTab('editor')} className={activeTab === 'editor' ? 'font-bold underline' : ''}>Editor</button>
           <button onClick={() => setActiveTab('sizer')} className={activeTab === 'sizer' ? 'font-bold underline' : ''}>Sizer</button>
+          <button onClick={() => setActiveTab('tilemaker')} className={activeTab === 'tilemaker' ? 'font-bold underline' : ''}>Tile</button>
           <button onClick={() => setActiveTab('library')} className={activeTab === 'library' ? 'font-bold underline' : ''}>Lib({libraryItems.length})</button>
         </div>
       </header>
 
       <main className="max-w-7xl mx-auto p-6">
-        {activeTab === 'editor' ? (
+        {activeTab === 'editor' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             {/* Left Column: Video & Frame Management */}
             <div className="lg:col-span-8 space-y-8">
@@ -246,7 +258,7 @@ export default function App() {
                       <div className="flex gap-2">
                         <button
                           onClick={() => {
-                            setLibraryItems([...libraryItems, { id: Date.now().toString(), name: `Spritesheet ${libraryItems.length + 1}`, dataUrl: resultUrl, createdAt: Date.now() }]);
+                            handleSendToLibrary({ name: `Spritesheet ${libraryItems.length + 1}`, dataUrl: resultUrl });
                           }}
                           className="flex items-center gap-2 bg-[#F5F5F3] border border-[#141414] text-[#141414] px-3 py-1 rounded-sm text-[10px] font-mono uppercase hover:bg-[#E4E3E0] transition-colors"
                         >
@@ -416,18 +428,17 @@ export default function App() {
               </section>
             </div>
           </div>
-        ) : activeTab === 'sizer' ? (
-          <ObjectSizer
-            onSendToLibrary={(item) => {
-              setLibraryItems([...libraryItems, {
-                id: Date.now().toString(),
-                name: item.name,
-                dataUrl: item.dataUrl,
-                createdAt: Date.now()
-              }]);
-            }}
-          />
-        ) : (
+        )}
+
+        {activeTab === 'sizer' && (
+          <ObjectSizer onSendToLibrary={handleSendToLibrary} />
+        )}
+
+        {activeTab === 'tilemaker' && (
+          <TileMaker onSendToLibrary={handleSendToLibrary} />
+        )}
+
+        {activeTab === 'library' && (
           <div className="space-y-6">
             <div className="flex justify-between items-center">
               <h2 className="text-lg font-serif italic">Library</h2>
